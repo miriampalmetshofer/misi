@@ -7,16 +7,17 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        default:
+          "bg-teal-700 text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200",
         outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-teal-600 bg-background text-teal-900 hover:bg-teal-50 aria-expanded:bg-teal-50 dark:border-teal-600 dark:text-teal-100 dark:hover:bg-teal-950 dark:aria-expanded:bg-teal-950",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "bg-teal-100 text-teal-900 hover:bg-teal-200 aria-expanded:bg-teal-200 dark:bg-teal-950 dark:text-teal-100 dark:hover:bg-teal-900 dark:aria-expanded:bg-teal-900",
         ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+          "hover:bg-teal-500/10 aria-expanded:bg-teal-500/10",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-teal-800 underline-offset-4 hover:underline dark:text-teal-300",
       },
       size: {
         default:
