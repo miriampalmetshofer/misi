@@ -44,6 +44,9 @@ export function MealPlanner({
   recipes?: RecipeName[];
 }) {
   const recipeKeys = new Set(recipes.map(({ dishKey }) => dishKey));
+  const hasPlannedRecipe = entries.some(({ name }) =>
+    recipeKeys.has(normalizeItemName(name)),
+  );
   const [moving, startMove] = useTransition();
   const moveInFlight = useRef(false);
   const [moveError, setMoveError] = useState<string | null>(null);
@@ -147,7 +150,10 @@ export function MealPlanner({
             </Link>
           ) : null}
         </nav>
-        <MealShopping start={start} disabled={moving || editing !== null} />
+        <MealShopping
+          start={start}
+          disabled={!hasPlannedRecipe || moving || editing !== null}
+        />
         <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 7 }, (_, index) => {
             const day = shiftDate(start, index);
