@@ -4,6 +4,17 @@ import { useId, useRef, useState, useTransition } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { Plus, Trash2, X } from "lucide-react";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,7 +22,7 @@ import {
   MAX_PRODUCT_QUANTITY,
 } from "@/features/grocery/product";
 import { fitVisualViewport } from "@/lib/fitVisualViewport";
-import { saveRecipe } from "./actions";
+import { deleteRecipe, saveRecipe } from "./actions";
 import { MAX_DISH_PRODUCTS, type Recipe } from "./types";
 
 export function Recipes({ recipes }: { recipes: Recipe[] }) {
@@ -29,7 +40,7 @@ export function Recipes({ recipes }: { recipes: Recipe[] }) {
       {recipes.length ? (
         <ul className="w-full divide-y rounded-2xl border bg-card">
           {recipes.map((recipe) => (
-            <li key={recipe.dishKey}>
+            <li key={recipe.id}>
               <button
                 type="button"
                 aria-label={`${recipe.name} bearbeiten`}
@@ -91,12 +102,14 @@ function RecipeEditor({
   const addedIngredient = useRef<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, run] = useTransition();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   return (
     <Dialog.Root
       open
       onOpenChange={(open) => {
-        if (!open && !pending) onClose();
+        if (!open && !pending && !confirmingDelete) onClose();
       }}
     >
       <Dialog.Portal>
@@ -107,7 +120,7 @@ function RecipeEditor({
         >
           <Dialog.Popup
             initialFocus={nameInput}
-            className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border bg-popover p-5 text-popover-foreground shadow-lg outline-none"
+            className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border bg-popover p-5 text-popover-foreground shadow-lg outline-none data-nested-dialog-open:opacity-50"
           >
             <div className="flex items-center justify-between gap-3">
               <Dialog.Title className="text-lg font-semibold">
@@ -133,9 +146,10 @@ function RecipeEditor({
               aria-busy={pending}
               onSubmit={(event) => {
                 event.preventDefault();
-                if (pending || !name.trim()) return;
+                if (pending || confirmingDelete || !name.trim()) return;
                 const data = new FormData(event.currentTarget);
                 if (recipe) {
+                  data.set("id", recipe.id);
                   data.set("dishKey", recipe.dishKey);
                   data.set("version", String(recipe.version));
                 }
@@ -263,7 +277,9 @@ function RecipeEditor({
                 )}
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button type="submit" disabled={!name.trim()}>
-                    {pending ? "Wird gespeichert …" : "Speichern"}
+                    {pending && !confirmingDelete
+                      ? "Wird gespeichert …"
+                      : "Speichern"}
                   </Button>
                   <Dialog.Close
                     render={<Button type="button" variant="outline" />}
@@ -271,6 +287,66 @@ function RecipeEditor({
                   >
                     Abbrechen
                   </Dialog.Close>
+                  {recipe && (
+                    <AlertDialog
+                      open={confirmingDelete}
+                      onOpenChange={(open) => {
+                        if (pending) return;
+                        setDeleteError(null);
+                        setConfirmingDelete(open);
+                      }}
+                    >
+                      <AlertDialogTrigger
+                        render={<Button type="button" variant="destructive" />}
+                      >
+                        Rezept löschen
+                      </AlertDialogTrigger>
+                      <AlertDialogContent className="wrap-break-word">
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Rezept löschen?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            „{recipe.name}“ wird aus der Rezeptsammlung
+                            gelöscht. Geplante Mahlzeiten bleiben bestehen.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        {deleteError && (
+                          <p role="alert" className="text-sm text-destructive">
+                            {deleteError}
+                          </p>
+                        )}
+                        <AlertDialogFooter>
+                          <AlertDialogCancel disabled={pending}>
+                            Abbrechen
+                          </AlertDialogCancel>
+                          <AlertDialogAction
+                            variant="destructive"
+                            aria-busy={pending}
+                            aria-disabled={pending}
+                            onClick={() => {
+                              if (pending) return;
+                              setDeleteError(null);
+                              run(async () => {
+                                try {
+                                  const result = await deleteRecipe(
+                                    recipe.id,
+                                    recipe.version,
+                                  );
+                                  if (result.error) setDeleteError(result.error);
+                                  else onClose();
+                                } catch {
+                                  setDeleteError(
+                                    "Löschen fehlgeschlagen. Bitte versuche es erneut.",
+                                  );
+                                }
+                              });
+                            }}
+                          >
+                            {pending ? "Wird gelöscht …" : "Löschen"}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
                 </div>
               </fieldset>
             </form>

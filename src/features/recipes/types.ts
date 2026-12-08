@@ -1,6 +1,7 @@
 import { validProduct, type Product } from "@/features/grocery/product";
 
 export type Recipe = {
+  id: string;
   dishKey: string;
   name: string;
   version: number;

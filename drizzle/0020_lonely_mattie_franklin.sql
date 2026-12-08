@@ -1,0 +1,2 @@
+ALTER TABLE "meal_product_list" ADD COLUMN "id" uuid DEFAULT gen_random_uuid() NOT NULL;--> statement-breakpoint
+ALTER TABLE "meal_product_list" ADD CONSTRAINT "meal_product_list_id_unique" UNIQUE("id");

@@ -185,6 +185,7 @@ export const carExpenses = pgTable(
 export type CarExpense = typeof carExpenses.$inferSelect;
 
 export const recipes = pgTable("meal_product_list", {
+  id: uuid("id").notNull().defaultRandom().unique(),
   dishKey: text("dish_key").primaryKey(),
   name: varchar("name", { length: 200 }).notNull(),
   version: integer("version").notNull().default(1),
