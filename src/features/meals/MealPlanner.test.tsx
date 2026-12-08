@@ -11,6 +11,32 @@ beforeEach(() => {
   vi.mocked(deleteMeal).mockReset().mockResolvedValue({ error: null });
 });
 
+it("enables shopping preparation only when the week has a planned recipe", () => {
+  const recipes = [{ dishKey: "pasta", name: "Pasta" }];
+  const meal = {
+    id: "meal-1",
+    version: 1,
+    plannedOn: props.start,
+    mealTime: "dinner",
+    person: "both",
+    name: "Essen in der Arbeit",
+  } as const;
+  const { rerender } = render(<MealPlanner {...props} recipes={recipes} />);
+  const prepare = screen.getByRole("button", { name: "Einkauf vorbereiten" });
+  expect(prepare).toBeDisabled();
+
+  rerender(<MealPlanner {...props} recipes={recipes} entries={[meal]} />);
+  expect(prepare).toBeDisabled();
+
+  rerender(
+    <MealPlanner {...props} recipes={recipes} entries={[{ ...meal, name: "Pasta" }]} />,
+  );
+  expect(prepare).toBeEnabled();
+
+  rerender(<MealPlanner {...props} recipes={recipes} />);
+  expect(prepare).toBeDisabled();
+});
+
 it("prefills the selected day and meal, defaults to both, and permits a personal meal", async () => {
   const user = userEvent.setup();
   render(<MealPlanner {...props} />);
