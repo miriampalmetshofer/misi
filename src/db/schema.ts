@@ -269,6 +269,7 @@ export const householdTodos = pgTable(
     title: varchar("title", { length: 200 }).notNull(),
     isDone: boolean("is_done").notNull().default(false),
     assignee: text("assignee", { enum: ["miriam", "simon"] }),
+    sortOrder: integer("sort_order"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

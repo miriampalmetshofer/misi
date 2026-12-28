@@ -1,10 +1,11 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import { isPerson, type Person } from "@/lib/people";
 
+import { moveTodoInOrder } from "./ordering";
 import { MAX_TODO_TITLE_LENGTH } from "./validation";
 
 const table = schema.householdTodos;
@@ -50,6 +51,44 @@ export async function setTodoDone(id: string, isDone: boolean) {
     await getDb().update(table).set({ isDone }).where(eq(table.id, id));
   } catch {
     return { error: "Die Aufgabe konnte nicht aktualisiert werden. Bitte versuche es erneut." };
+  }
+
+  refreshTodos();
+  return { error: null };
+}
+
+export async function reorderTodos(isDone: boolean, ids: string[], itemId: string, targetId: string) {
+  if (typeof isDone !== "boolean" || !Array.isArray(ids) ||
+      !ids.every(isTodoId) || new Set(ids).size !== ids.length) {
+    return { error: "Ungültige Reihenfolge." };
+  }
+  const next = moveTodoInOrder(ids, itemId, targetId);
+  if (!next) return { error: "Ungültige Reihenfolge." };
+
+  try {
+    const db = getDb();
+    // Keep other writes from changing the list between the comparison and update.
+    const [, result] = await db.batch([
+      db.execute(sql`lock table ${table} in share row exclusive mode`),
+      db.execute(sql`
+        update ${table} as todo
+        set sort_order = incoming.position - 1
+        from jsonb_array_elements_text(${JSON.stringify(next)}::jsonb)
+          with ordinality as incoming(id, position)
+        where todo.id = incoming.id::uuid and todo.is_done = ${isDone}
+          and (
+            select coalesce(jsonb_agg(id order by sort_order, created_at, id), '[]'::jsonb)
+            from ${table}
+            where is_done = ${isDone}
+          ) = ${JSON.stringify(ids)}::jsonb
+      `),
+    ]);
+    if (!result.rowCount) {
+      refreshTodos();
+      return { error: "Die Liste wurde inzwischen geändert. Bitte versuche es erneut." };
+    }
+  } catch {
+    return { error: "Die Reihenfolge konnte nicht gespeichert werden. Bitte versuche es erneut." };
   }
 
   refreshTodos();

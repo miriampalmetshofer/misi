@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useId, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,8 @@ type Props = {
   disabled?: boolean;
   syncing?: boolean;
   maxLength: number;
+  rowProps?: ComponentPropsWithoutRef<"li">;
+  leading?: ReactNode;
   trailing?: ReactNode;
   onCheck: (checked: boolean) => void;
   onRename: (name: string, original: string) => string | void | Promise<string | void>;
@@ -24,6 +26,8 @@ export function SimpleListItem({
   disabled = false,
   syncing = false,
   maxLength,
+  rowProps,
+  leading,
   trailing,
   onCheck,
   onRename,
@@ -65,9 +69,11 @@ export function SimpleListItem({
 
   return (
     <li
+      {...rowProps}
       data-syncing={syncing}
-      className="flex min-h-12 items-center gap-3 py-1 data-[syncing=true]:opacity-70"
+      className={cn("flex min-h-12 items-center gap-3 py-1 data-[syncing=true]:opacity-70", rowProps?.className)}
     >
+      {draft === null && leading}
       <Checkbox
         aria-label={checked ? `${name} wieder öffnen` : `${name} erledigt markieren`}
         className="size-5 shrink-0 rounded-full border-muted-foreground"

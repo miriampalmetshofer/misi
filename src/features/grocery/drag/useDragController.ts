@@ -26,6 +26,7 @@ type ActiveSession = DragSession & {
   rects: CategoryRect[];
   /** Page scroll when the drag started, to keep the row under the finger. */
   originScrollY: number;
+  viewportBottom: number;
   /**
    * Furthest the page may scroll during this drag: enough to bring the last
    * category fully into view, and no further. The dragged row is translated
@@ -41,6 +42,11 @@ type ActiveSession = DragSession & {
 
 export type DragController = ReturnType<typeof useDragController>;
 
+function targetAtPoint(session: ActiveSession, clientY: number, clientX?: number) {
+  if (clientY >= session.viewportBottom) return null;
+  return findCategoryAtPoint(session.rects, clientY + window.scrollY, clientX);
+}
+
 /**
  * Owns a drag from pickup to drop.
  *
@@ -53,6 +59,7 @@ export type DragController = ReturnType<typeof useDragController>;
 export function useDragController(
   onMoveItem: (itemId: string, categoryId: string) => void,
   grid = false,
+  getBottomInset?: () => number,
 ) {
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
   const [dropCategoryId, setDropCategoryId] = useState<string | null>(null);
@@ -62,10 +69,9 @@ export function useDragController(
   const refreshTarget = useCallback((session: ActiveSession) => {
     // pendingY is a screen-space delta, so the finger's document position is
     // its current viewport Y plus however far the page is scrolled.
-    const documentY = session.originY + session.pendingY + window.scrollY;
-    const next = findCategoryAtPoint(
-      session.rects,
-      documentY,
+    const next = targetAtPoint(
+      session,
+      session.originY + session.pendingY,
       session.originX + session.pendingX,
     );
     setDropCategoryId((current) => (current === next ? current : next));
@@ -93,13 +99,9 @@ export function useDragController(
             session.maxScrollY,
           );
 
-          if (next === before) {
-            // Already at the end of the list: nothing left to reveal.
-            session.edgeSpeed = 0;
-          } else {
-            window.scrollTo(0, next);
-            refreshTarget(session);
-          }
+          if (next !== before) window.scrollTo(0, next);
+          if (window.scrollY === before) session.edgeSpeed = 0;
+          else refreshTarget(session);
         }
 
         // The row is positioned in the document, so a page that scrolled under
@@ -126,12 +128,12 @@ export function useDragController(
   const updateEdgeSpeed = useCallback(
     (session: ActiveSession, clientY: number) => {
       const fromTop = clientY;
-      const fromBottom = window.innerHeight - clientY;
+      const fromBottom = session.viewportBottom - clientY;
 
       if (fromTop < EDGE_ZONE_PX) {
         session.edgeSpeed =
           -MAX_EDGE_SPEED_PX_PER_FRAME * (1 - fromTop / EDGE_ZONE_PX);
-      } else if (fromBottom < EDGE_ZONE_PX) {
+      } else if (fromBottom >= 0 && fromBottom < EDGE_ZONE_PX) {
         session.edgeSpeed =
           MAX_EDGE_SPEED_PX_PER_FRAME * (1 - fromBottom / EDGE_ZONE_PX);
       } else {
@@ -183,29 +185,28 @@ export function useDragController(
       const scrollY = window.scrollY;
       const rects = measureCategoryRects(document, scrollY, grid);
       const listBottom = Math.max(scrollY, ...rects.map((rect) => rect.bottom));
+      const viewportBottom = window.innerHeight - (getBottomInset?.() ?? 0);
 
-      sessionRef.current = {
+      const active: ActiveSession = {
         ...session,
         rects,
         originScrollY: scrollY,
-        maxScrollY: Math.max(0, listBottom - window.innerHeight + EDGE_ZONE_PX),
+        viewportBottom,
+        maxScrollY: Math.max(scrollY, listBottom - viewportBottom + EDGE_ZONE_PX),
         frame: null,
         pendingX: 0,
         pendingY: 0,
         edgeSpeed: 0,
       };
+      sessionRef.current = active;
 
       session.element.style.willChange = "transform";
       setDraggedItemId(session.itemId);
       setDropCategoryId(
-        findCategoryAtPoint(
-          rects,
-          session.originY + scrollY,
-          session.originX,
-        ) ?? session.sourceCategoryId,
+        targetAtPoint(active, session.originY, session.originX) ?? session.sourceCategoryId,
       );
     },
-    [grid],
+    [getBottomInset, grid],
   );
 
   const move = useCallback(
@@ -237,11 +238,7 @@ export function useDragController(
         return;
       }
 
-      const target = findCategoryAtPoint(
-        session.rects,
-        clientY + window.scrollY,
-        clientX,
-      );
+      const target = targetAtPoint(session, clientY, clientX);
 
       releaseSession();
 

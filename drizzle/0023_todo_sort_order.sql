@@ -1,0 +1,1 @@
+ALTER TABLE "household_todo" ADD COLUMN "sort_order" integer;

@@ -18,7 +18,7 @@ type PendingPress = {
   sourceCategoryId: string;
   startX: number;
   startY: number;
-  timer: ReturnType<typeof setTimeout>;
+  timer?: ReturnType<typeof setTimeout>;
   dragging: boolean;
 };
 
@@ -26,12 +26,14 @@ type DraggableItemOptions = {
   canDrag: boolean;
   itemId: string;
   sourceCategoryId: string;
+  handleSelector?: string;
 };
 
 export function useDraggableItem({
   canDrag,
   itemId,
   sourceCategoryId,
+  handleSelector,
 }: DraggableItemOptions) {
   const { draggedItemId, start, move, drop, cancel } = useDrag();
   const pressRef = useRef<PendingPress | null>(null);
@@ -81,11 +83,15 @@ export function useDraggableItem({
     if (!canStartDrag || event.button !== 0) {
       return;
     }
+    if (handleSelector && (!event.isPrimary ||
+      !(event.target instanceof Element && event.target.closest(handleSelector)))) {
+      return;
+    }
 
     const element = event.currentTarget;
     const { pointerId, clientX, clientY } = event;
 
-    const timer = setTimeout(() => {
+    function lift() {
       const press = pressRef.current;
 
       if (!press) {
@@ -114,16 +120,17 @@ export function useDraggableItem({
         originX: press.startX,
         originY: press.startY,
       });
-    }, HOLD_MS);
+    }
 
     pressRef.current = {
       pointerId,
       sourceCategoryId,
       startX: clientX,
       startY: clientY,
-      timer,
       dragging: false,
     };
+    if (handleSelector) lift();
+    else pressRef.current.timer = setTimeout(lift, HOLD_MS);
   }
 
   function handlePointerMove(event: PointerEvent<HTMLLIElement>) {

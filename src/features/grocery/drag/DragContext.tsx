@@ -10,6 +10,7 @@ const DragContext = createContext<DragController | null>(null);
 type DragProviderProps = {
   children: ReactNode;
   grid?: boolean;
+  getBottomInset?: () => number;
   onMoveItem: (itemId: string, categoryId: string) => void;
 };
 
@@ -22,8 +23,9 @@ export function DragProvider({
   children,
   onMoveItem,
   grid,
+  getBottomInset,
 }: DragProviderProps) {
-  const controller = useDragController(onMoveItem, grid);
+  const controller = useDragController(onMoveItem, grid, getBottomInset);
 
   return (
     <DragContext.Provider value={controller}>{children}</DragContext.Provider>
