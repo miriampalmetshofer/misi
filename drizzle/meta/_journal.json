@@ -162,6 +162,13 @@
       "when": 1798450002883,
       "tag": "0022_todo_assignee",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798457730182,
+      "tag": "0023_todo_sort_order",
+      "breakpoints": true
     }
   ]
 }

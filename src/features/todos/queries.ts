@@ -17,12 +17,12 @@ function selectTodos() {
 }
 
 export async function getTodos() {
-  return selectTodos().orderBy(asc(table.isDone), asc(table.createdAt), asc(table.id));
+  return selectTodos().orderBy(asc(table.isDone), asc(table.sortOrder), asc(table.createdAt), asc(table.id));
 }
 
 export async function getTodoPreview() {
   return selectTodos()
     .where(eq(table.isDone, false))
-    .orderBy(asc(table.createdAt), asc(table.id))
+    .orderBy(asc(table.sortOrder), asc(table.createdAt), asc(table.id))
     .limit(4);
 }

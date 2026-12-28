@@ -189,7 +189,7 @@ describe("useDragController", () => {
   });
 
 
-  it("stops scrolling at the end of the list instead of running on forever", () => {
+  it.each([80, 200])("stops scrolling at the list or page end (page scroll limit %i)", (scrollLimit) => {
     setUpSections();
     scrollPageTo(0);
     const row = makeRow();
@@ -198,7 +198,7 @@ describe("useDragController", () => {
       frames.push(callback);
       return frames.length;
     });
-    vi.stubGlobal("scrollTo", (_x: number, y: number) => scrollPageTo(y));
+    vi.stubGlobal("scrollTo", (_x: number, y: number) => scrollPageTo(Math.min(y, scrollLimit)));
     Object.defineProperty(window, "innerHeight", {
       configurable: true,
       value: 120,
@@ -217,7 +217,7 @@ describe("useDragController", () => {
 
     // The last section ends at document 200, so the page never needs to go
     // beyond bringing that into a 120px viewport.
-    expect(window.scrollY).toBeLessThanOrEqual(152);
+    expect(window.scrollY).toBe(Math.min(152, scrollLimit));
     expect(frames).toHaveLength(0);
 
     act(() => result.current.cancel());
@@ -278,6 +278,34 @@ describe("useDragController", () => {
 
     act(() => result.current.cancel());
     vi.unstubAllGlobals();
+  });
+
+  it("scrolls above a sticky footer and rejects drops behind it", () => {
+    setUpSections();
+    scrollPageTo(0);
+    const row = makeRow();
+    const onMove = vi.fn();
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
+    vi.stubGlobal("scrollTo", (_x: number, y: number) => scrollPageTo(y));
+    vi.stubGlobal("innerHeight", 220);
+
+    try {
+      const { result } = renderHook(() => useDragController(onMove, false, () => 80));
+      act(() => result.current.start(startedSession(row)));
+      act(() => result.current.move(0, 130));
+      expect(result.current.dropCategoryId).toBe("gebaeck");
+      act(() => frames.shift()?.(0));
+      expect(window.scrollY).toBeGreaterThan(0);
+
+      act(() => result.current.move(0, 150));
+      expect(result.current.dropCategoryId).toBeNull();
+      act(() => result.current.drop(150));
+      expect(onMove).not.toHaveBeenCalled();
+    } finally {
+      scrollPageTo(0);
+      vi.unstubAllGlobals();
+    }
   });
 
   it("abandons a drag when the tab is hidden mid-gesture", () => {
