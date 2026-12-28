@@ -261,3 +261,10 @@ export const quittEntries = pgTable(
     ),
   ],
 );
+
+export const householdTodos = pgTable("household_todo", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: varchar("title", { length: 200 }).notNull(),
+  isDone: boolean("is_done").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

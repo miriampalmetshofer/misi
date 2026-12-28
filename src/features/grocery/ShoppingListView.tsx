@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { SimpleListItem } from "@/components/SimpleListItem";
 import { SectionNavigation } from "@/components/SectionNavigation";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,6 +16,7 @@ import { GroceryQuickEntry } from "./GroceryQuickEntry";
 import { itemCategoryId, UNCATEGORIZED_ID } from "./categories";
 import { GROCERY_STORES, storesForItem, type GroceryStore } from "./stores";
 import { StoreLogo } from "./StoreLogo";
+import { MAX_PRODUCT_INPUT_LENGTH } from "./product";
 import { SHOPPING_LIST_NAMES, type ShoppingListId } from "./lists";
 
 type ShoppingListViewProps = {
@@ -28,7 +30,7 @@ type ShoppingListViewProps = {
   onDeleteItem: (itemId: string) => void;
   onMoveItem: (itemId: string, categoryId: string | null) => void;
   onQuickAddItem: (name: string, categoryId: string | null) => void;
-  onRenameItem: (itemId: string, name: string) => void;
+  onRenameItem: (itemId: string, name: string) => string | void;
   onSaveDraft: (draftId: string, name: string, categoryId: string | null) => void;
   onUndoCheck: () => void;
   onUpdateDraft: (draftId: string, name: string) => void;
@@ -111,12 +113,18 @@ export function ShoppingListView({
         </div>
 
         {simpleList ? (
-          <div className="mt-6">
-            <ShoppingChecklist
-              items={shoppingCategories.flatMap((category) => category.items)}
-              onCheckItem={onCheckItem}
-            />
-          </div>
+          <ul className="mt-6 divide-y">
+            {shoppingCategories.flatMap((category) => category.items).map((item) => (
+              <SimpleListItem
+                key={item.id}
+                name={item.name}
+                syncing={item.isSyncing}
+                maxLength={MAX_PRODUCT_INPUT_LENGTH}
+                onCheck={() => onCheckItem(item.id)}
+                onRename={(name) => onRenameItem(item.id, name)}
+              />
+            ))}
+          </ul>
         ) : shoppingMode ? (
           <div className="mt-8 space-y-6">
             <div role="group" aria-label="Nach Geschäft filtern" className="flex flex-wrap gap-2">
