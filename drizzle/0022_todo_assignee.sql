@@ -1,0 +1,2 @@
+ALTER TABLE "household_todo" ADD COLUMN "assignee" text;--> statement-breakpoint
+ALTER TABLE "household_todo" ADD CONSTRAINT "household_todo_assignee_valid" CHECK ("household_todo"."assignee" in ('miriam', 'simon'));

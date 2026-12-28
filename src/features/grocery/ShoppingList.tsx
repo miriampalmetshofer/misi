@@ -140,7 +140,9 @@ export function ShoppingList({
   function renameItem(itemId: string, name: string) {
     const nextName = name.trim();
     const product = parseProduct(nextName);
-    if (!validProduct(product) || isClientOnlyId(itemId)) return;
+    if (!validProduct(product) || isClientOnlyId(itemId)) {
+      return "Bitte prüfe Artikelname und Menge.";
+    }
 
     mutate(
       renameGroceryItem,
