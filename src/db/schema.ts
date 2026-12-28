@@ -262,9 +262,16 @@ export const quittEntries = pgTable(
   ],
 );
 
-export const householdTodos = pgTable("household_todo", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  title: varchar("title", { length: 200 }).notNull(),
-  isDone: boolean("is_done").notNull().default(false),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const householdTodos = pgTable(
+  "household_todo",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: varchar("title", { length: 200 }).notNull(),
+    isDone: boolean("is_done").notNull().default(false),
+    assignee: text("assignee", { enum: ["miriam", "simon"] }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("household_todo_assignee_valid", sql`${table.assignee} in ('miriam', 'simon')`),
+  ],
+);

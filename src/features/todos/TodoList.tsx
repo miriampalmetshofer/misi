@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { ChevronLeft, Plus } from "lucide-react";
+import { ChevronDown, ChevronLeft, Plus } from "lucide-react";
 
 import { SimpleListItem } from "@/components/SimpleListItem";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { addTodo, renameTodo, setTodoDone } from "./actions";
+import { isPerson, people } from "@/lib/people";
+import { cn } from "@/lib/utils";
+import { addTodo, renameTodo, setTodoAssignee, setTodoDone } from "./actions";
+import { assigneeColors } from "./assignee";
 import type { getTodos } from "./queries";
 import { MAX_TODO_TITLE_LENGTH } from "./validation";
 
@@ -55,6 +58,31 @@ export function TodoList({ todos }: { todos: Todos }) {
               checked={todo.isDone}
               disabled={pending}
               maxLength={MAX_TODO_TITLE_LENGTH}
+              trailing={
+                <div className="relative shrink-0">
+                  <select
+                    aria-label={`Zuständigkeit für ${todo.title}`}
+                    value={todo.assignee ?? ""}
+                    disabled={pending}
+                    onChange={(event) => {
+                      const assignee = event.target.value;
+                      startTransition(async () => {
+                        await save(() => setTodoAssignee(todo.id, isPerson(assignee) ? assignee : null));
+                      });
+                    }}
+                    className={cn(
+                      "h-9 w-25 appearance-none rounded-md px-2 pr-6 text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60",
+                      todo.assignee ? assigneeColors[todo.assignee] : "border bg-background text-muted-foreground",
+                    )}
+                  >
+                    <option value="">Niemand</option>
+                    {Object.entries(people).map(([person, label]) => (
+                      <option key={person} value={person}>{label}</option>
+                    ))}
+                  </select>
+                  <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 size-3 -translate-y-1/2" />
+                </div>
+              }
               onCheck={(checked) => startTransition(async () => {
                 await save(() => setTodoDone(todo.id, checked));
               })}

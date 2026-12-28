@@ -3,6 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
+import { isPerson, type Person } from "@/lib/people";
 
 import { MAX_TODO_TITLE_LENGTH } from "./validation";
 
@@ -72,6 +73,21 @@ export async function renameTodo(id: string, value: string, original: string) {
     }
   } catch {
     return { error: "Die Aufgabe konnte nicht umbenannt werden. Bitte versuche es erneut." };
+  }
+
+  refreshTodos();
+  return { error: null };
+}
+
+export async function setTodoAssignee(id: string, assignee: Person | null) {
+  if (!isTodoId(id) || (assignee !== null && !isPerson(assignee))) {
+    return { error: "Ungültige Zuständigkeit." };
+  }
+
+  try {
+    await getDb().update(table).set({ assignee }).where(eq(table.id, id));
+  } catch {
+    return { error: "Die Zuständigkeit konnte nicht gespeichert werden. Bitte versuche es erneut." };
   }
 
   refreshTodos();

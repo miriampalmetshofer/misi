@@ -7,7 +7,12 @@ const table = schema.householdTodos;
 
 function selectTodos() {
   return getDb()
-    .select({ id: table.id, title: table.title, isDone: table.isDone })
+    .select({
+      id: table.id,
+      title: table.title,
+      isDone: table.isDone,
+      assignee: table.assignee,
+    })
     .from(table);
 }
 

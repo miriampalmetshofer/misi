@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState, type ReactNode } from "react";
 import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ type Props = {
   disabled?: boolean;
   syncing?: boolean;
   maxLength: number;
+  trailing?: ReactNode;
   onCheck: (checked: boolean) => void;
   onRename: (name: string, original: string) => string | void | Promise<string | void>;
 };
@@ -23,6 +24,7 @@ export function SimpleListItem({
   disabled = false,
   syncing = false,
   maxLength,
+  trailing,
   onCheck,
   onRename,
 }: Props) {
@@ -135,6 +137,7 @@ export function SimpleListItem({
           )}
         </div>
       )}
+      {draft === null && trailing}
     </li>
   );
 }
