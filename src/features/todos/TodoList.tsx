@@ -75,7 +75,7 @@ export function TodoList({ todos }: { todos: Todos }) {
                       todo.assignee ? assigneeColors[todo.assignee] : "border bg-background text-muted-foreground",
                     )}
                   >
-                    <option value="">Niemand</option>
+                    <option value="">Beide</option>
                     {Object.entries(people).map(([person, label]) => (
                       <option key={person} value={person}>{label}</option>
                     ))}
